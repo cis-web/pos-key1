@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="ckb" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>سیستەمی تەواوی بەڕێوەبردنی مارکێت</title>
+
+  <!-- JsBarcode Offline Library -->
+  <script>
+  !function(t){"object"==typeof exports&&"undefined"!=typeof module?module.exports=t():"function"==typeof define&&define.amd?define([],t):("undefined"!=typeof window?window:"undefined"!=typeof global?global:"undefined"!=typeof self?self:this).JsBarcode=t()}(function(){return function e(t,n,r){function o(i,u){if(!n[i]){if(!t[i]){var a="function"==typeof require&&require;if(!u&&a)return a(i,!0);if(s)return s(i,!0);var l=new Error("Cannot find module '"+i+"'");throw l.code="MODULE_NOT_FOUND",l}var c=n[i]={exports:{}};t[i][0].call(c.exports,function(e){var n=t[i][1][e];return o(n?n:e)},c,c.exports,e,t,n,r)}return n[i].exports}for(var s="function"==typeof require&&require,i=0;i<r.length;i++)o(r[i]);return o}({1:[function(e,t,n){var r=e("./barcodes/Barcode.js"),o=e("./help/options.js"),s=e("./help/linearize.js");t.exports=function(e,t,n){if("string"==typeof e)return new r(e,t,n);throw new Error("Invalid barcode input")}},{"./barcodes/Barcode.js":2,"./help/linearize.js":3,"./help/options.js":4}],2:[function(e,t,n){t.exports=function(e,t,n){this.data=e,this.options=o(t),this.format=n}},{"../help/options.js":4}],3:[function(e,t,n){t.exports=function(e){return e}},{}],4:[function(e,t,n){t.exports=function(e){return e||{}}},{}]},{},[1])(1)});
+  </script>
+
+  <style>
+    body { font-family: Tahoma, Arial, sans-serif; margin: 20px; background-color: #eef2f5; text-align: center; }
+    .container { max-width: 950px; margin: auto; background: white; padding: 25px; border-radius: 12px; box-shadow: 0px 4px 20px rgba(0,0,0,0.1); }
+    .tabs { display: flex; justify-content: center; gap: 10px; margin-bottom: 25px; border-bottom: 2px solid #ddd; padding-bottom: 10px; }
+    .tab-btn { padding: 12px 25px; font-size: 16px; font-weight: bold; border: none; background: #e0e0e0; cursor: pointer; border-radius: 8px; transition: 0.3s; }
+    .tab-btn.active { background: #007bff; color: white; }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+    .input-group { display: flex; justify-content: center; gap: 10px; margin-bottom: 15px; flex-wrap: wrap; }
+    input { padding: 10px; font-size: 15px; border-radius: 6px; border: 1px solid #ccc; text-align: center; }
+    button { padding: 10px 18px; font-size: 15px; border-radius: 6px; border: none; cursor: pointer; color: white; font-weight: bold; }
+    .btn-add { background-color: #28a745; }
+    .btn-update { background-color: #ffc107; color: #333; }
+    .btn-delete { background-color: #dc3545; }
+    .btn-search { background-color: #17a2b8; }
+    .btn-print { background-color: #6f42c1; }
+    table { width: 100%; margin-top: 15px; border-collapse: collapse; }
+    th, td { border: 1px solid #ddd; padding: 10px; text-align: center; }
+    th { background-color: #007bff; color: white; }
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background-color: #f1f1f1; }
+    .pos-box { background: #f9f9f9; padding: 20px; border-radius: 10px; border: 1px solid #ddd; }
+    .total-box { font-size: 24px; font-weight: bold; color: #28a745; margin-top: 15px; }
+    #printableBarcode { display: none; border: 2px dashed #333; padding: 15px; width: 220px; margin: 20px auto; background: #fff; }
+    .print-only { display: none !important; }
+
+    @media print {
+      body * { visibility: hidden !important; }
+      #printableBarcode, #printableBarcode * { visibility: visible !important; }
+      #printableBarcode { display: block !important; position: absolute; left: 0; top: 0; width: 100%; border: none; }
+      #receiptPrintArea, #receiptPrintArea * { visibility: visible !important; }
+      #receiptPrintArea { display: block !important; position: absolute; left: 0; top: 0; width: 80mm; font-family: monospace, Tahoma; direction: rtl; text-align: right; }
+      #receiptPrintArea table { width: 100%; font-size: 12px; border-collapse: collapse; }
+      #receiptPrintArea th, #receiptPrintArea td { border: none; border-bottom: 1px dashed #000; padding: 4px 0; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+    <div class="tabs">
+      <button class="tab-btn active" onclick="switchTab(event, 'tab-manage')">📦 بەڕێوەبردنی کاڵاکان</button>
+      <button class="tab-btn" onclick="switchTab(event, 'tab-barcode')">🏷️ دروستکردنی بارکۆد</button>
+      <button class="tab-btn" onclick="switchTab(event, 'tab-pos')">🛒 بەشی فرۆشتن (POS)</button>
+    </div>
+
+    <div id="tab-manage" class="tab-content active">
+      <h2>📦 بەڕێوەبردنی کاڵاکان</h2>
+      <div class="input-group">
+        <input type="text" id="barcode" placeholder="بارکۆد" autocomplete="off" oninput="this.value = convertToEnglishNumbers(this.value)">
+        <input type="text" id="name" placeholder="ناوی بەرهەم">
+        <input type="number" id="price" placeholder="نرخ">
+        <input type="number" id="quantity" placeholder="بڕ (ژمارە)">
+      </div>
+      <div>
+        <button class="btn-add" onclick="addProduct()">➕ زیادکردن</button>
+        <button class="btn-update" onclick="updateProduct()">✏️ دەستکاریکردن</button>
+        <button class="btn-delete" onclick="deleteProduct()">🗑️ سڕینەوە</button>
+        <button class="btn-search" onclick="searchProduct()">🔍 گەڕان</button>
+      </div>
+
+      <hr>
+      <h3>لیستەی بەرهەمەکان</h3>
+      <table>
+        <thead>
+          <tr><th>بارکۆد</th><th>ناوی بەرهەم</th><th>نرخ</th><th>بڕی بەردەست</th></tr>
+        </thead>
+        <tbody id="productTable"></tbody>
+      </table>
+    </div>
+
+    <div id="tab-barcode" class="tab-content">
+      <h2>🏷️ دروستکردن و چاپکردنی بارکۆد</h2>
+      <div class="input-group">
+        <input type="text" id="bc_code" placeholder="کۆدی بارکۆد" oninput="this.value = convertToEnglishNumbers(this.value)">
+        <input type="text" id="bc_name" placeholder="ناوی بەرهەم">
+        <input type="number" id="bc_price" placeholder="نرخ">
+        <button class="btn-add" onclick="generateBarcode()">⚡ دروستکردن</button>
+      </div>
+
+      <div id="printableBarcode">
+        <h4 id="lbl_name" style="margin: 0;">ناوی بەرهەم</h4>
+        <svg id="barcodeSvg"></svg>
+        <p id="lbl_price" style="margin: 0; font-weight: bold;">نرخ: 0 دینار</p>
+      </div>
+
+      <button class="btn-print" onclick="window.print()" style="margin-top: 15px;">🖨️ چاپکردنی بارکۆد</button>
+    </div>
+
+    <div id="tab-pos" class="tab-content">
+      <h2>🛒 بەشی فرۆشتن (کاشێر)</h2>
+      <div class="pos-box">
+        <input type="text" id="pos_scan" placeholder="بارکۆد لێبدە لێرە..." autofocus style="width: 60%; font-size: 18px;" onkeypress="handlePosScan(event)" oninput="this.value = convertToEnglishNumbers(this.value)">
+      </div>
+
+      <table>
+        <thead>
+          <tr><th>ناوی بەرهەم</th><th>نرخی تاک</th><th>ژمارە</th><th>کۆی گشتی</th><th>کردار</th></tr>
+        </thead>
+        <tbody id="cartTable"></tbody>
+      </table>
+
+      <div class="total-box">
+        کۆی گشتی حساب: <span id="cartTotal">0</span> دینار
+      </div>
+      <button class="btn-add" onclick="checkout()" style="font-size: 18px; margin-top: 15px; padding: 12px 30px;">✅ تەواوکردنی فرۆشتن و چاپی پسوڵە</button>
+    </div>
+  </div>
+
+  <div id="receiptPrintArea" class="print-only">
+    <h3 style="text-align: center; margin: 5px 0;">سوپەر مارکێت</h3>
+    <p style="text-align: center; font-size: 11px; margin: 2px 0;" id="receiptDate"></p>
+    <hr style="border-top: 1px dashed #000;">
+    <table>
+      <thead>
+        <tr><th>بەرهەم</th><th>ژمارە</th><th>نرخ</th><th>کۆ</th></tr>
+      </thead>
+      <tbody id="receiptItems"></tbody>
+    </table>
+    <hr style="border-top: 1px dashed #000;">
+    <p style="font-size: 13px; font-weight: bold; text-align: left;" id="receiptTotal"></p>
+  </div>
+
+  <script>
+    const API_URL = 'http://localhost:3000/api/products';
+    let cart = [];
+
+    document.addEventListener('DOMContentLoaded', loadProducts);
+
+    function convertToEnglishNumbers(str) {
+      if (!str) return '';
+      const arabicEasternDigits = [/٠/g, /١/g, /٢/g, /٣/g, /٤/g, /٥/g, /٦/g, /٧/g, /٨/g, /٩/g];
+      const persianDigits = [/0/g, /1/g, /2/g, /3/g, /4/g, /5/g, /6/g, /7/g, /8/g, /9/g];
+      let result = str.toString();
+      for (let i = 0; i < 10; i++) {
+        result = result.replace(arabicEasternDigits[i], i).replace(persianDigits[i], i);
+      }
+      return result;
+    }
+
+    function switchTab(evt, tabId) {
+      document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
+      document.getElementById(tabId).classList.add('active');
+      evt.currentTarget.classList.add('active');
+      if(tabId === 'tab-pos') document.getElementById('pos_scan').focus();
+    }
+
+    async function loadProducts() {
+      try {
+        const res = await fetch(API_URL);
+        const data = await res.json();
+        if (data.success) renderTable(data.products);
+      } catch (err) { console.error(err); }
+    }
+
+    function renderTable(products) {
+      const tableBody = document.getElementById('productTable');
+      tableBody.innerHTML = '';
+      products.forEach(p => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `<td>${p.barcode}</td><td>${p.name}</td><td>${Number(p.price).toLocaleString()} دینار</td><td>${p.quantity}</td>`;
+        tr.onclick = () => {
+          document.getElementById('barcode').value = p.barcode;
+          document.getElementById('name').value = p.name;
+          document.getElementById('price').value = p.price;
+          document.getElementById('quantity').value = p.quantity;
+        };
+        tableBody.appendChild(tr);
+      });
+    }
+
+    async function handlePosScan(event) {
+      if (event.key === 'Enter') {
+        const barcode = convertToEnglishNumbers(document.getElementById('pos_scan').value.trim());
+        if (!barcode) return;
+        try {
+          const res = await fetch(`http://localhost:3000/api/product/${barcode}`);
+          const data = await res.json();
+          if (data.success) {
+            addToCart(data.product);
+            document.getElementById('pos_scan').value = '';
+          } else {
+            alert('❌ ئەم بەرهەمە نەدۆزرایەوە!');
+            document.getElementById('pos_scan').value = '';
+          }
+        } catch (err) { alert('کێشە لە پەیوەندی سێرڤەر!'); }
+      }
+    }
+
+    function addToCart(product) {
+      const existing = cart.find(item => item.barcode === product.barcode);
+      if (existing) { existing.qty += 1; } else { cart.push({ ...product, qty: 1 }); }
+      renderCart();
+    }
+
+    function renderCart() {
+      const tbody = document.getElementById('cartTable');
+      tbody.innerHTML = '';
+      let total = 0;
+      cart.forEach((item, index) => {
+        const itemTotal = item.price * item.qty;
+        total += itemTotal;
+        tbody.innerHTML += `
+          <tr>
+            <td>${item.name}</td>
+            <td>${Number(item.price).toLocaleString()}</td>
+            <td>${item.qty}</td>
+            <td>${Number(itemTotal).toLocaleString()} دینار</td>
+            <td><button class="btn-delete" onclick="removeFromCart(${index})">❌</button></td>
+          </tr>
+        `;
+      });
+      document.getElementById('cartTotal').innerText = Number(total).toLocaleString();
+    }
+
+    function removeFromCart(index) { cart.splice(index, 1); renderCart(); }
+
+    function checkout() {
+      if(cart.length === 0) return alert('سەبەتە خاڵییە!');
+      const receiptItems = document.getElementById('receiptItems');
+      receiptItems.innerHTML = '';
+      let total = 0;
+      cart.forEach(item => {
+        const itemTotal = item.price * item.qty;
+        total += itemTotal;
+        receiptItems.innerHTML += `
+          <tr>
+            <td>${item.name}</td>
+            <td>${item.qty}</td>
+            <td>${Number(item.price).toLocaleString()}</td>
+            <td>${Number(itemTotal).toLocaleString()}</td>
+          </tr>
+        `;
+      });
+      document.getElementById('receiptDate').innerText = `بەروار: ${new Date().toLocaleString('en-GB')}`;
+      document.getElementById('receiptTotal').innerText = `کۆی گشتی: ${Number(total).toLocaleString()} دینار`;
+      window.print();
+      cart = [];
+      renderCart();
+      document.getElementById('pos_scan').focus();
+    }
+
+    async function addProduct() {
+      const barcode = convertToEnglishNumbers(document.getElementById('barcode').value.trim());
+      const name = document.getElementById('name').value;
+      const price = document.getElementById('price').value;
+      const quantity = document.getElementById('quantity').value;
+      if(!barcode || !name || !price) return alert('تکایە خانەکان پڕبکەرەوە!');
+      await fetch(API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ barcode, name, price, quantity: quantity || 0 })
+      });
+      document.getElementById('barcode').value = '';
+      document.getElementById('name').value = '';
+      document.getElementById('price').value = '';
+      document.getElementById('quantity').value = '';
+      await loadProducts();
+      alert('✅ بە سەرکەوتوویی زیادکرا!');
+    }
+
+    async function updateProduct() {
+      const barcode = convertToEnglishNumbers(document.getElementById('barcode').value.trim());
+      const name = document.getElementById('name').value;
+      const price = document.getElementById('price').value;
+      const quantity = document.getElementById('quantity').value;
+      await fetch(`${API_URL}/${barcode}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, price, quantity })
+      });
+      await loadProducts();
+      alert('✏️ دەستکاری کرا!');
+    }
+
+    async function deleteProduct() {
+      const barcode = convertToEnglishNumbers(document.getElementById('barcode').value.trim());
+      if(!barcode) return alert('بارکۆد بنووسە!');
+      await fetch(`${API_URL}/${barcode}`, { method: 'DELETE' });
+      await loadProducts();
+      alert('🗑️ سڕایەوە!');
+    }
+
+    async function searchProduct() {
+      const barcode = convertToEnglishNumbers(document.getElementById('barcode').value.trim());
+      const res = await fetch(`http://localhost:3000/api/product/${barcode}`);
+      const data = await res.json();
+      if(data.success) {
+        document.getElementById('name').value = data.product.name;
+        document.getElementById('price').value = data.product.price;
+        document.getElementById('quantity').value = data.product.quantity;
+      } else { alert('نەدۆزرایەوە!'); }
+    }
+  </script>
+</body>
+</html>
